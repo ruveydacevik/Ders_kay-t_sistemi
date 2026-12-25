@@ -1,3 +1,6 @@
+//Ogrenci: Ruveyda Cevik
+//Tarih: 25.12.2026
+
 #ifndef INSTRUCTOR_H
 #define INSTRUCTOR_H
 

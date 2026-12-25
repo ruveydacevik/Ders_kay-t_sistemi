@@ -1,3 +1,6 @@
+//Ogrenci: Ruveyda Cevik
+//Tarih: 25.12.2026
+
 #ifndef STUDENT_H
 #define STUDENT_H
 

@@ -1,6 +1,9 @@
+//Ogrenci: Ruveyda Cevik
+//Tarih: 25.12.2026
+
 #include "Instructor.h"
+#include "Menu.h"
 #include <iostream>
-#include <limits>
 
 Instructor::Instructor(int userID, const std::string& name,
                        const std::string& username, const std::string& password,
@@ -18,59 +21,38 @@ std::string Instructor::getRole() const {
 }
 
 void Instructor::showMenu(Department& dept) {
-    (void)dept; 
+    (void)dept;
 
-    int choice = 0;
-    do {
-        std::cout << "\\n===== OGRETIM ELEMANI MENUSU =====\\n"
-                  << "1. Derslerimi goster\\n"
-                  << "2. Degerlendirme ekle\\n"
-                  << "3. Notlandirma politikasini degistir\\n"
-                  << "4. Not girisini baslat\\n"
-                  << "5. Not gir\\n"
-                  << "6. Notlari kesinlestir\\n"
-                  << "7. Not listesini goster\\n"
-                  << "8. Oturumu kapat\\n"
-                  << "Seciminiz: ";
+    Menu menu("OGRETIM ELEMANI MENUSU");
+    menu.addItem(1, "Derslerimi goster", []() {
+        std::cout << "Ogretim elemaninin dersleri listelenecek.\n";
+    });
+    menu.addItem(2, "Degerlendirme ekle", []() {
+        std::cout << "Course::addAssessment islemiyle baglanacak.\n";
+    });
+    menu.addItem(3, "Notlandirma politikasini degistir", []() {
+        std::cout << "Course::setPolicy islemiyle baglanacak.\n";
+    });
+    menu.addItem(4, "Not girisini baslat", []() {
+        std::cout << "Course::startGrading islemiyle baglanacak.\n";
+    });
+    menu.addItem(5, "Not gir", []() {
+        std::cout << "Course::enterScore islemiyle baglanacak.\n";
+    });
+    menu.addItem(6, "Notlari kesinlestir", []() {
+        std::cout << "Course::finalizeGrades islemiyle baglanacak.\n";
+    });
+    menu.addItem(7, "Not listesini goster", []() {
+        std::cout << "Course::printGradeList islemiyle baglanacak.\n";
+    });
+    menu.addItem(8, "Oturumu kapat", []() {
+        std::cout << "Oturum kapatiliyor...\n";
+    }, true);
 
-        if (!(std::cin >> choice)) {
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\\n');
-            choice = 0;
-        }
-
-        switch (choice) {
-        case 1:
-            std::cout << "Ogretim elemaninin dersleri listelenecek.\\n";
-            break;
-        case 2:
-            std::cout << "Course::addAssessment islemiyle baglanacak.\\n";
-            break;
-        case 3:
-            std::cout << "Course::setPolicy islemiyle baglanacak.\\n";
-            break;
-        case 4:
-            std::cout << "Course::startGrading islemiyle baglanacak.\\n";
-            break;
-        case 5:
-            std::cout << "Course::enterScore islemiyle baglanacak.\\n";
-            break;
-        case 6:
-            std::cout << "Course::finalizeGrades islemiyle baglanacak.\\n";
-            break;
-        case 7:
-            std::cout << "Course::printGradeList islemiyle baglanacak.\\n";
-            break;
-        case 8:
-            std::cout << "Oturum kapatiliyor...\\n";
-            break;
-        default:
-            std::cout << "Gecersiz secim. Lutfen tekrar deneyin.\\n";
-        }
-    } while (choice != 8);
+    menu.run();
 }
 
 void Instructor::printProperties() const {
     User::printProperties();
-    std::cout << "Akademik unvan: " << title << '\\n';
+    std::cout << "Akademik unvan: " << title << '\n';
 }

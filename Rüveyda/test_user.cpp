@@ -1,3 +1,6 @@
+//Ogrenci: Ruveyda Cevik
+//Tarih: 25.12.2026
+
 #include "Student.h"
 #include "Instructor.h"
 #include <cassert>

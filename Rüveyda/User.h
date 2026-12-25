@@ -1,3 +1,6 @@
+//Ogrenci: Ruveyda Cevik
+//Tarih: 25.12.2026
+
 #ifndef USER_H
 #define USER_H
 #include <string>

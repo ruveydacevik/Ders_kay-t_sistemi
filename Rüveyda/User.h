@@ -5,19 +5,20 @@
 #define USER_H
 #include <string>
 
-class Department; 
+class Department; //dongusel include'u engellemek icin ileri bildirim.
 
 class User {
     private:
-    int userID;
-    std::string name;
-    std::string username;
-    std::string password;
+    int userID; //kullanici kimligi
+    std::string name; // ad soyad
+    std::string username; //giris kullanıcı adı
+    std::string password; // giris sifresi
 
 public:
     User(int userID, const std::string& name, const std::string& username,
          const std::string& password);
-    virtual ~User() {}
+    virtual ~User();
+
     int getID() const;
     const std::string& getName() const;
     const std::string& getUsername() const;

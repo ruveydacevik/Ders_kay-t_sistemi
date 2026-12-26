@@ -7,6 +7,9 @@
 #include <iostream>
 
 int main() {
+
+    std::cout << "=== Kullanici ve Giris Sistemi Testi ===\n\n";
+    
     Student student(1001, "Ali Kaya", "akaya", "12345", 30);
     Instructor instructor(2001, "Ayse Yilmaz", "ayilmaz", "abcde", "Dr.");
 
@@ -19,9 +22,9 @@ int main() {
 
     for (User* user : users) {
         user->printProperties();
-        std::cout << "Rol: " << user->getRole() << "\\n\\n";
+        std::cout << "Rol: " << user->getRole() << "\n";
     }
 
-    std::cout << "Tum kullanici testleri basarili.\\n";
+    std::cout << "\nTum kullanici testleri basarili.\n";
     return 0;
 }

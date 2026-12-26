@@ -9,6 +9,7 @@ Menu::Menu(const std::string& title) : title(title) {}
 
 void Menu::addItem(int id, const std::string& label,
                    std::function<void()> action, bool exitAfter) {
+                    // Yeni secenegi listenin sonuna ekler
     items.push_back(MenuItem{id, label, std::move(action), exitAfter});
 }
 
@@ -32,6 +33,8 @@ void Menu::run() {
         std::cout << "Seciminiz: ";
 
         int choice = 0;
+
+        //sayisal olmayan giriste akisi toparlayip girise geri döner.
         if (!(std::cin >> choice)) {
             std::cin.clear();
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -45,10 +48,12 @@ void Menu::run() {
             continue;
         }
 
+        //tanimli aksiyon varsa calistir.
         if (selected->action) {
             selected->action();
         }
 
+        //cikis maddesi secildiyse menu dongusunu sonlandır.
         if (selected->exitAfter) {
             running = false;
         }

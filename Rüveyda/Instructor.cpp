@@ -10,7 +10,7 @@ Instructor::Instructor(int userID, const std::string& name,
                        const std::string& title)
     : User(userID, name, username, password), title(title) {}
 
-Instructor::~Instructor() = default;
+Instructor::~Instructor(){}
 
 std::string Instructor::getTitle() const {
     return title;
@@ -21,7 +21,7 @@ std::string Instructor::getRole() const {
 }
 
 void Instructor::showMenu(Department& dept) {
-    (void)dept;
+    (void)dept;// Department baglantisi tamamlanana kadar derleyici uyarisini onler
 
     Menu menu("OGRETIM ELEMANI MENUSU");
     menu.addItem(1, "Derslerimi goster", []() {
@@ -47,7 +47,7 @@ void Instructor::showMenu(Department& dept) {
     });
     menu.addItem(8, "Oturumu kapat", []() {
         std::cout << "Oturum kapatiliyor...\n";
-    }, true);
+    }, true);// Secildiginde menuden cikar
 
     menu.run();
 }

@@ -6,6 +6,8 @@
 #include "Assessment.h"
 #include "GradingPolicy.h"
 #include <iostream>
+#include <exception>
+#include <memory>
 
 class TestAssessment : public Assessment {
     double maxScore, denominator, minScore;
@@ -53,13 +55,20 @@ void check(bool ok, const std::string& label) {
 
 // Her reddin exception ürettiğini kontrol eden template test fonksiyonu.
 template <typename Operation>
-void expectError(const std::string& label, Operation operation) {
+void expectError(const std::string& label,
+                 Operation operation) {
     try {
         operation();
-    } catch (const std::string& e) {
+    }
+    catch (const std::string& e) {
         check(true, label + " -> " + e);
         return;
     }
+    catch (const std::exception& e) {
+        check(true, label + " -> " + e.what());
+        return;
+    }
+
     throw std::string("Hata bekleniyordu: " + label);
 }
 
@@ -77,24 +86,25 @@ void addAssessment(Course& c, const std::string& name, double weight,
 
 int main() {
     try {
-        // Ödünç alınan policy nesneleri Department'tan daha uzun yaşar.
         TestLetterPolicy letter;
         TestPassFailPolicy passFail;
         Department dept("Bilgisayar Muhendisligi");
 
-        Instructor* i1 = new Instructor(1, "Dr. A");
-        Instructor* i2 = new Instructor(2, "Dr. B");
+        Instructor* i1 = new Instructor( 1, "Dr. A", "hoca1", "12345", "Dr.");
+        Instructor* i2 = new Instructor(2, "Dr. B", "hoca2", "12345", "Dr.");
         dept.addUser(i1);
         dept.addUser(i2);
 
-        Student* s1 = new Student(1001, "Ali Kaya", 6);
-        Student* s2 = new Student(1002, "Ayse Demir", 30);
-        Student* s3 = new Student(1003, "Ece Yilmaz", 30);
+        Student* s1 = new Student(1001, "Ali Kaya", "1001", "12345", 6);
+        Student* s2 = new Student(1002, "Ayse Demir", "1002", "12345", 30);
+        Student* s3 = new Student(1003, "Ece Yilmaz", "1003", "12345", 30);
+
         dept.addUser(s1);
         dept.addUser(s2);
         dept.addUser(s3);
-        dept.addUser(new Student(1004, "Can Aydin", 30));
-        dept.addUser(new Student(1005, "Deniz Ak", 30));
+
+        dept.addUser(new Student(1004, "Can Aydin", "1004", "12345", 30));
+        dept.addUser(new Student(1005, "Deniz Ak", "1005", "12345", 30));
 
         Course* c1 = new Course(101, "OOP I", 4, 2, i1, &letter);
         Course* c2 = new Course(102, "Matematik", 2, 5, i2, &passFail);
@@ -106,6 +116,14 @@ int main() {
         dept.addCourse(c4);
 
         check(dept.login("1001", "12345") == s1, "Giris");
+        std::unique_ptr<Student> duplicate(new Student(1006, "Tekrar", "1001", "12345", 30));
+
+        expectError("Tekrar kullanici adi", [&] {
+            dept.addUser(duplicate.get());
+            duplicate.release();
+        });
+
+        check(dept.getUsers().size() == 7 && dept.login("1001", "12345") == s1,"Tekrar kullanici adi reddedildi ve veri degismedi");
         expectError("Yanlis sifre", [&] { dept.login("1001", "yanlis"); });
         expectError("Bilinmeyen ders", [&] { dept.findCourse(999); });
 
@@ -123,10 +141,13 @@ int main() {
         dept.enroll(s1, 102);
         check(dept.totalCredits(1001) == 6, "Tam kredi siniri kabul edildi");
         expectError("Kredi siniri", [&] { dept.enroll(s1, 103); });
+        expectError("Dogrudan Course::enroll kredi siniri", [&] {
+             c3->enroll(s1); });
         check(dept.totalCredits(1001) == 6 && c3->getEnrollmentCount() == 0,
               "Kredi hatasinda veri degismedi");
-        Student foreign(1234, "Dis ogrenci", 30);
+        Student foreign(1234, "Dis ogrenci", "1234", "12345", 30);
         expectError("Bolume kayitli olmayan ogrenci", [&] { dept.enroll(&foreign, 103); });
+        expectError("Dogrudan Course::enroll bolume kayitli olmayan ogrenci", [&] { c3->enroll(&foreign); });
         expectError("Bos ogrenci", [&] { c3->enroll(nullptr); });
 
         dept.drop(1001, 102);

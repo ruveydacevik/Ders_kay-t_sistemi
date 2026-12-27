@@ -1,5 +1,6 @@
 // Neval Yılmaz | Tarih: 26.12.2026
 #include "Course.h"
+#include "Department.h"
 #include "Student.h"
 #include "Instructor.h"
 #include "Assessment.h"
@@ -7,14 +8,23 @@
 #include <iostream>
 
 // Yeni ders nesnesi olusturur ve hatali ders olusumunu engeller.
-Course::Course(int courseID, const std::string& name, int credits, int capacity,
-               Instructor* instructor, GradingPolicy* policy)
-    : courseID(courseID), name(name), credits(credits), capacity(capacity),
-      status(CourseStatus::Open), instructor(instructor), policy(policy) {
-    if (courseID <= 0 || name.empty() || credits <= 0 || capacity <= 0)
+Course::Course(int courseID, const std::string& name,
+               int credits, int capacity,
+               Instructor* instructor,
+               GradingPolicy* policy)
+    : courseID(courseID), name(name), credits(credits),
+      capacity(capacity), status(CourseStatus::Open),
+      instructor(instructor), policy(policy),
+      department(nullptr) {
+
+    if (courseID <= 0 || name.empty() ||
+        credits <= 0 || capacity <= 0)
         throw std::string("Gecersiz ders bilgisi.");
+
     if (instructor == nullptr || policy == nullptr)
-        throw std::string("Dersin ogretim elemani ve not politikasi olmalidir.");
+        throw std::string(
+            "Dersin ogretim elemani ve not politikasi olmalidir."
+        );
 }
 
 // Degerlendirmeler dersle birlikte silinir.
@@ -65,15 +75,27 @@ Enrollment& Course::findEnrollment(int studentID) {
     throw std::string("Ogrenci bu derse kayitli degil.");
 }
 
-// Ogrenciyi derse kaydeder, gerekli kontrolleri yapar.
+// Kayit islemini kredi kontrolu icin Department'a yonlendirir.
 void Course::enroll(Student* s) {
+    if (department == nullptr)
+        throw std::string("Ders bolume eklenmemis.");
+
+    department->enroll(s, courseID);
+}
+
+// Department kontrollerinden sonra ogrenciyi derse kaydeder.
+void Course::enrollInternal(Student* s) {
     requireStatus(CourseStatus::Open);
+
     if (s == nullptr)
         throw std::string("Ogrenci bos olamaz.");
+
     if (isEnrolled(s->getID()))
         throw std::string("Ogrenci zaten bu derse kayitli.");
+
     if (getEnrollmentCount() >= capacity)
         throw std::string("Ders kapasitesi dolu.");
+
     enrollments.emplace_back(s, assessments.size());
 }
 

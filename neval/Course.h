@@ -10,6 +10,7 @@ class Student;
 class Instructor;
 class Assessment;
 class GradingPolicy;
+class Department;
 
 class Course {
 private:
@@ -22,6 +23,9 @@ private:
     std::vector<Assessment*> assessments;
     std::vector<Enrollment> enrollments;
     GradingPolicy* policy;
+    Department* department;
+    friend class Department;
+    void enrollInternal(Student* s);
 
     Enrollment& findEnrollment(int studentID);
     void requireStatus(CourseStatus required) const;

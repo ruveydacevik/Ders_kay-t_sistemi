@@ -28,9 +28,19 @@ const std::vector<Course*>& Department::getCourses() const { return courses; }
 void Department::addUser(User* u) {
     if (u == nullptr)
         throw std::string("Kullanici bos olamaz.");
-    for (User* existing : users)
+
+    for (User* existing : users) {
         if (existing->getID() == u->getID())
-            throw std::string("Kullanici kimligi zaten mevcut.");
+            throw std::string(
+                "Kullanici kimligi zaten mevcut."
+            );
+
+        if (existing->getUsername() == u->getUsername())
+            throw std::string(
+                "Kullanici adi zaten mevcut."
+            );
+    }
+
     users.push_back(u);
 }
 
@@ -42,11 +52,15 @@ void Department::addCourse(Course* c) {
         if (existing->getID() == c->getID())
             throw std::string("Ders kimligi zaten mevcut.");
 
-    // Dersi veren öğretim elemanı bölümde kayıtlı olmalı.
+    // Dersi veren ogretim elemani bolumde kayitli olmali.
     if (!hasUser(c->getInstructor()))
         throw std::string("Ogretim elemani bolumde kayitli degil.");
 
+    if (c->department != nullptr)
+    throw std::string("Ders zaten bir bolume eklenmis.");
+
     courses.push_back(c);
+    c->department = this;
 }
 
 // Kullanicinin sisteme girisi.
@@ -93,7 +107,7 @@ void Department::enroll(Student* s, int courseID) {
     if (!c->isEnrolled(s->getID()) &&
         totalCredits(s->getID()) + c->getCredits() > s->getMaxCredits())
         throw std::string("Ogrencinin maksimum kredi siniri asiliyor.");
-    c->enroll(s);
+    c->enrollInternal(s);
 }
 
 // Ogrenciyi dersten alir.

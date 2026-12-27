@@ -3,49 +3,28 @@
 
 #include "LetterGrading.h"
 #include "PassFailGrading.h"
+#include <cassert>
 #include <iostream>
-#include <string>
-
-// Bir sonucu beklenen degerle karsilastirip test sonucunu ekrana yazar.
-bool checkResult(const std::string& testName,
-                 const std::string& actual,
-                 const std::string& expected) {
-    if (actual == expected) {
-        std::cout << "[BASARILI] " << testName << " -> " << actual << '\n';
-        return true;
-    }
-
-    std::cout << "[HATALI] " << testName
-              << ": beklenen " << expected << ", gelen " << actual << '\n';
-    return false;
-}
 
 int main() {
     LetterGrading letterPolicy;
     PassFailGrading passFailPolicy;
-    int failedTests = 0;
 
-    // Harf tablosunun sinir degerlerini ve FF kosulunu kontrol et.
-    failedTests += !checkResult("90 puan AA", letterPolicy.letterFor(90.0, true), "AA");
-    failedTests += !checkResult("85 puan BA", letterPolicy.letterFor(85.0, true), "BA");
-    failedTests += !checkResult("67 puan DC", letterPolicy.letterFor(67.0, true), "DC");
-    failedTests += !checkResult("50 puan FD", letterPolicy.letterFor(50.0, true), "FD");
-    failedTests += !checkResult("49.99 puan FF", letterPolicy.letterFor(49.99, true), "FF");
-    failedTests += !checkResult("Gecme kosulu yoksa FF", letterPolicy.letterFor(95.0, false), "FF");
+    // Harf notu tablosundaki sinir degerlerini kontrol eder.
+    assert(letterPolicy.letterFor(90.0, true) == "AA");
+    assert(letterPolicy.letterFor(85.0, true) == "BA");
+    assert(letterPolicy.letterFor(67.0, true) == "DC");
+    assert(letterPolicy.letterFor(50.0, true) == "FD");
+    assert(letterPolicy.letterFor(49.99, true) == "FF");
 
-    // Yeterli/yetersiz yonteminde ortalama ve gecme kosulunu birlikte kontrol et.
-    failedTests += !checkResult("60 puan ve kosul saglandi YT",
-                                passFailPolicy.letterFor(60.0, true), "YT");
-    failedTests += !checkResult("60 alti YZ",
-                                passFailPolicy.letterFor(59.99, true), "YZ");
-    failedTests += !checkResult("Gecme kosulu yoksa YZ",
-                                passFailPolicy.letterFor(90.0, false), "YZ");
+    // Bir degerlendirme gecme kosulu saglanmadiysa harf notu FF olmalidir.
+    assert(letterPolicy.letterFor(95.0, false) == "FF");
 
-    if (failedTests == 0) {
-        std::cout << "Tum notlandirma testleri basarili.\n";
-        return 0;
-    }
+    // Yeterli/Yetersiz politikasinin ortalama ve gecme kosulu kontrolleri.
+    assert(passFailPolicy.letterFor(60.0, true) == "YT");
+    assert(passFailPolicy.letterFor(59.99, true) == "YZ");
+    assert(passFailPolicy.letterFor(90.0, false) == "YZ");
 
-    std::cout << failedTests << " test basarisiz.\n";
-    return 1;
+    std::cout << "Tum notlandirma testleri basarili.\n";
+    return 0;
 }

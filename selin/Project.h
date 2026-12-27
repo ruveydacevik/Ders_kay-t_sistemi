@@ -12,12 +12,12 @@ private:
     double bonusLimit; // Ekstra ozellikler icin verilebilecek en fazla ek puan (ornek: 10.0)
 
 public:
-    Project(const std::string& name, double weight, double bonusLimit = 0.0);
-    ~Project() override = default;
+    Project(const std::string& name, double weight, double bonusLimit = 0.0);// Kurucu; bonusLimit >= 0 olmalidir
+    ~Project() override = default;// Varsayilan sanal yikici
 
-    double getBonusLimit() const;
-    double getMaxScore() const override;
-    double contribution(double score) const override;
+    double getBonusLimit() const;// Bonus sinirini dondurur
+    double getMaxScore() const override;// Azami puan olarak (100.0 + bonusLimit) dondurur
+    double contribution(double score) const override;// Notu dogrulayip ortalamaya katkisi hesaplar
 };
 
 #endif

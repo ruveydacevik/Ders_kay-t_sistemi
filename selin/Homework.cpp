@@ -4,6 +4,7 @@
 #include "Homework.h"
 #include <stdexcept>
 
+// Odev nesnesini kurar; taban sinifi baslatir ve azami puanin pozitif oldugunu denetler.
 Homework::Homework(const std::string& name, double weight, double maxScore)
     : Assessment(name, weight), maxScore(maxScore) {
     if (maxScore <= 0.0) {
@@ -12,9 +13,9 @@ Homework::Homework(const std::string& name, double weight, double maxScore)
 }
 
 double Homework::getMaxScore() const {
-    return maxScore;
+    return maxScore;// Odevin en yuksek puanini dondurur
 }
-
+// Notu dogruladiktan sonra odevin genel ortalamaya katkisi hesaplar.
 double Homework::contribution(double score) const {
     validateScore(score);
     return (weight * score) / maxScore;

@@ -1,16 +1,69 @@
-//Ogrenci: Ruveyda Cevik
-//Tarih: 25.12.2026
+// Ogrenci: Ruveyda Cevik
+// Tarih: 27.12.2026
 
 #include "Instructor.h"
 #include "Menu.h"
+#include "Department.h"
+#include "Course.h"
+#include "Assessment.h"
+#include "Exam.h"
+#include "Homework.h"
+#include "Project.h"
+#include "LetterGrading.h"
+#include "PassFailGrading.h"
+#include <iomanip>
 #include <iostream>
+#include <limits>
+#include <string>
+#include <vector>
+
+namespace {
+// Sayisal olmayan girislerde akisi temizleyip gecerli tam sayi okur; EOF'ta -1 dondurur.
+int readInstructorInt(const std::string& prompt) {
+    int value;
+    while (true) {
+        std::cout << prompt;
+        if (std::cin >> value) return value;
+        if (std::cin.eof()) return -1;
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Lutfen sayi giriniz.\n";
+    }
+}
+
+// Sayisal olmayan girislerde akisi temizleyip gecerli ondalikli sayi okur.
+double readInstructorDouble(const std::string& prompt) {
+    double value;
+    while (true) {
+        std::cout << prompt;
+        if (std::cin >> value) return value;
+        if (std::cin.eof()) return -1.0;
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Lutfen sayi giriniz.\n";
+    }
+}
+
+// Dersin varligini ve oturum acan ogretim elemanina ait oldugunu dogrular.
+Course* requireOwnedCourse(Department& dept, int instructorID, int courseID) {
+    Course* course = dept.findCourse(courseID);
+    if (!course) {
+        throw std::string("Ders bulunamadi.");
+    }
+    if (!course->getInstructor() ||
+        course->getInstructor()->getID() != instructorID) {
+        throw std::string("Bu ders size ait degil.");
+    }
+    return course;
+}
+} 
 
 Instructor::Instructor(int userID, const std::string& name,
                        const std::string& username, const std::string& password,
                        const std::string& title)
     : User(userID, name, username, password), title(title) {}
 
-Instructor::~Instructor(){}
+Instructor::~Instructor() {}
 
 std::string Instructor::getTitle() const {
     return title;
@@ -21,33 +74,168 @@ std::string Instructor::getRole() const {
 }
 
 void Instructor::showMenu(Department& dept) {
-    (void)dept;// Department baglantisi tamamlanana kadar derleyici uyarisini onler
+    // Course nesneleri politika isaretcilerini odunc aldigi icin omru menu disinda da korunur.
+    static LetterGrading letterPolicy;
+    static PassFailGrading passFailPolicy;
 
     Menu menu("OGRETIM ELEMANI MENUSU");
-    menu.addItem(1, "Derslerimi goster", []() {
-        std::cout << "Ogretim elemaninin dersleri listelenecek.\n";
+
+    // 1. Yalnizca bu ogretim elemanina atanmis dersleri listeler.
+    menu.addItem(1, "Derslerimi goster", [&dept, this]() {
+        try {
+            bool found = false;
+            for (Course* course : dept.getCourses()) {
+                if (course && course->getInstructor() &&
+                    course->getInstructor()->getID() == getID()) {
+                    course->printProperties();
+                    found = true;
+                }
+            }
+            if (!found) {
+                std::cout << "Size atanmis ders bulunmuyor.\n";
+            }
+        } catch (const std::string& error) {
+            std::cout << "Islem yapilamadi: " << error << '\n';
+        } catch (const std::exception& error) {
+            std::cout << "Islem yapilamadi: " << error.what() << '\n';
+        }
     });
-    menu.addItem(2, "Degerlendirme ekle", []() {
-        std::cout << "Course::addAssessment islemiyle baglanacak.\n";
+
+    // 2. Yetki kontrolu sonrasinda derse Exam, Homework veya Project degerlendirmesi ekler.
+    menu.addItem(2, "Degerlendirme ekle", [&dept, this]() {
+        try {
+            int courseID = readInstructorInt("Ders kimligi: ");
+            if (courseID < 0) return;
+            Course* course = requireOwnedCourse(dept, getID(), courseID);
+
+            std::cout << "1. Sinav (Exam)\n2. Odev (Homework)\n3. Proje (Project)\n";
+            int type = readInstructorInt("Tur: ");
+            std::string name;
+            std::cout << "Degerlendirme adi: ";
+            std::cin >> name;
+            double weight = readInstructorDouble("Agirlik: ");
+
+            if (type == 1) {
+                course->addAssessment(new Exam(name, weight));
+            } else if (type == 2) {
+                double maxScore = readInstructorDouble("Maksimum puan: ");
+                course->addAssessment(new Homework(name, weight, maxScore));
+            } else if (type == 3) {
+                double maxScore = readInstructorDouble("Maksimum puan: ");
+                course->addAssessment(new Project(name, weight, maxScore));
+            } else {
+                std::cout << "Gecersiz degerlendirme turu.\n";
+                return;
+            }
+            std::cout << "Degerlendirme eklendi.\n";
+        } catch (const std::string& error) {
+            std::cout << "Islem yapilamadi: " << error << '\n';
+        } catch (const std::exception& error) {
+            std::cout << "Islem yapilamadi: " << error.what() << '\n';
+        }
     });
-    menu.addItem(3, "Notlandirma politikasini degistir", []() {
-        std::cout << "Course::setPolicy islemiyle baglanacak.\n";
+
+    // 3. Kendi dersinin notlandirma politikasini Harf veya Yeterli/Yetersiz olarak degistirir.
+    menu.addItem(3, "Notlandirma politikasini degistir", [&dept, this]() {
+        try {
+            int courseID = readInstructorInt("Ders kimligi: ");
+            if (courseID < 0) return;
+            Course* course = requireOwnedCourse(dept, getID(), courseID);
+
+            std::cout << "1. Harf notu\n2. Yeterli/Yetersiz\n";
+            int policyChoice = readInstructorInt("Politika: ");
+            if (policyChoice == 1) {
+                course->setPolicy(&letterPolicy);
+                std::cout << "Harf notu politikasi secildi.\n";
+            } else if (policyChoice == 2) {
+                course->setPolicy(&passFailPolicy);
+                std::cout << "Yeterli/Yetersiz politikasi secildi.\n";
+            } else {
+                std::cout << "Gecersiz politika secimi.\n";
+            }
+        } catch (const std::string& error) {
+            std::cout << "Islem yapilamadi: " << error << '\n';
+        } catch (const std::exception& error) {
+            std::cout << "Islem yapilamadi: " << error.what() << '\n';
+        }
     });
-    menu.addItem(4, "Not girisini baslat", []() {
-        std::cout << "Course::startGrading islemiyle baglanacak.\n";
+
+    // 4. Yetki kontrolu sonrasinda ders icin not giris asamasini baslatir.
+    menu.addItem(4, "Not girisini baslat", [&dept, this]() {
+        try {
+            int courseID = readInstructorInt("Ders kimligi: ");
+            if (courseID < 0) return;
+            Course* course = requireOwnedCourse(dept, getID(), courseID);
+            course->startGrading();
+            std::cout << "Not girisi baslatildi.\n";
+        } catch (const std::string& error) {
+            std::cout << "Islem yapilamadi: " << error << '\n';
+        } catch (const std::exception& error) {
+            std::cout << "Islem yapilamadi: " << error.what() << '\n';
+        }
     });
-    menu.addItem(5, "Not gir", []() {
-        std::cout << "Course::enterScore islemiyle baglanacak.\n";
+
+    // 5. Degerlendirme listesini gosterip secilen ogrenciye iki ondalik hassasiyetle not girer.
+    menu.addItem(5, "Not gir", [&dept, this]() {
+        try {
+            int courseID = readInstructorInt("Ders kimligi: ");
+            if (courseID < 0) return;
+            Course* course = requireOwnedCourse(dept, getID(), courseID);
+
+            const std::vector<Assessment*>& assessments = course->getAssessments();
+            std::cout << "Degerlendirmeler:\n";
+            for (std::size_t i = 0; i < assessments.size(); ++i) {
+                std::cout << i << ". " << assessments[i]->getName() << '\n';
+            }
+
+            int studentID = readInstructorInt("Ogrenci numarasi: ");
+            int index = readInstructorInt("Degerlendirme indeksi: ");
+            double score = readInstructorDouble("Not: ");
+
+            std::cout << std::fixed << std::setprecision(2);
+            course->enterScore(studentID, index, score);
+            std::cout << "Not kaydedildi.\n";
+        } catch (const std::string& error) {
+            std::cout << "Islem yapilamadi: " << error << '\n';
+        } catch (const std::exception& error) {
+            std::cout << "Islem yapilamadi: " << error.what() << '\n';
+        }
     });
-    menu.addItem(6, "Notlari kesinlestir", []() {
-        std::cout << "Course::finalizeGrades islemiyle baglanacak.\n";
+
+    // 6. Kendi dersindeki notlari hesaplayip kesinlestirir.
+    menu.addItem(6, "Notlari kesinlestir", [&dept, this]() {
+        try {
+            int courseID = readInstructorInt("Ders kimligi: ");
+            if (courseID < 0) return;
+            Course* course = requireOwnedCourse(dept, getID(), courseID);
+            course->finalizeGrades();
+            std::cout << "Notlar kesinlestirildi.\n";
+        } catch (const std::string& error) {
+            std::cout << "Islem yapilamadi: " << error << '\n';
+        } catch (const std::exception& error) {
+            std::cout << "Islem yapilamadi: " << error.what() << '\n';
+        }
     });
-    menu.addItem(7, "Not listesini goster", []() {
-        std::cout << "Course::printGradeList islemiyle baglanacak.\n";
+
+    // 7. Kendi dersinin not listesini iki ondalik basamak biciminde yazdirir.
+    menu.addItem(7, "Not listesini goster", [&dept, this]() {
+        try {
+            int courseID = readInstructorInt("Ders kimligi: ");
+            if (courseID < 0) return;
+            Course* course = requireOwnedCourse(dept, getID(), courseID);
+            std::cout << std::fixed << std::setprecision(2);
+            course->printGradeList();
+        } catch (const std::string& error) {
+            std::cout << "Islem yapilamadi: " << error << '\n';
+        } catch (const std::exception& error) {
+            std::cout << "Islem yapilamadi: " << error.what() << '\n';
+        }
     });
+
+    // 8. Cikis bayragi (true) ile ogretim elemani menusunden cikar.
     menu.addItem(8, "Oturumu kapat", []() {
         std::cout << "Oturum kapatiliyor...\n";
-    }, true);// Secildiginde menuden cikar
+    }, true);
 
     menu.run();
 }

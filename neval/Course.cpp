@@ -6,6 +6,7 @@
 #include "GradingPolicy.h"
 #include <iostream>
 
+// Yeni ders nesnesi olusturur ve hatali ders olusumunu engeller.
 Course::Course(int courseID, const std::string& name, int credits, int capacity,
                Instructor* instructor, GradingPolicy* policy)
     : courseID(courseID), name(name), credits(credits), capacity(capacity),
@@ -16,8 +17,7 @@ Course::Course(int courseID, const std::string& name, int credits, int capacity,
         throw std::string("Dersin ogretim elemani ve not politikasi olmalidir.");
 }
 
-// UML'deki composition: değerlendirmeler dersle birlikte silinir.
-// Instructor* ve GradingPolicy* ödünç alınır, burada silinmez.
+// Degerlendirmeler dersle birlikte silinir.
 Course::~Course() {
     for (Assessment* a : assessments)
         delete a;
@@ -43,12 +43,13 @@ std::string Course::getStatusName() const {
     return "Unknown";
 }
 
+// Yapilicak islem mevcut duruma uygun mu
 void Course::requireStatus(CourseStatus required) const {
     if (status != required)
         throw std::string("Bu islem dersin mevcut durumunda yapilamaz: " + getStatusName());
 }
 
-// Öğrenci kimliği üzerinden kayıt aranır.
+// Ogrenci kimligi uzerinden ders kaydinin olup olmadigina bakilir.
 bool Course::isEnrolled(int studentID) const {
     for (const Enrollment& e : enrollments)
         if (e.getStudent()->getID() == studentID)
@@ -56,6 +57,7 @@ bool Course::isEnrolled(int studentID) const {
     return false;
 }
 
+// Ogrencinin derse kaydi kontrol edilir.
 Enrollment& Course::findEnrollment(int studentID) {
     for (Enrollment& e : enrollments)
         if (e.getStudent()->getID() == studentID)
@@ -63,7 +65,7 @@ Enrollment& Course::findEnrollment(int studentID) {
     throw std::string("Ogrenci bu derse kayitli degil.");
 }
 
-
+// Ogrenciyi derse kaydeder, gerekli kontrolleri yapar.
 void Course::enroll(Student* s) {
     requireStatus(CourseStatus::Open);
     if (s == nullptr)
@@ -75,7 +77,7 @@ void Course::enroll(Student* s) {
     enrollments.emplace_back(s, assessments.size());
 }
 
-// Ders yalnızca Open durumundayken öğrenci kaydı silinebilir.
+// Ders yalnizca Open durumundayken ogrenci kaydi silinebilir.
 void Course::drop(int studentID) {
     requireStatus(CourseStatus::Open);
     for (auto it = enrollments.begin(); it != enrollments.end(); ++it) {
@@ -87,6 +89,7 @@ void Course::drop(int studentID) {
     throw std::string("Ogrenci bu derse kayitli degil.");
 }
 
+// Derse degerlendirme ekler.
 void Course::addAssessment(Assessment* a) {
     requireStatus(CourseStatus::Open);
     if (a == nullptr)
@@ -108,6 +111,7 @@ void Course::addAssessment(Assessment* a) {
         e.appendScore();
 }
 
+// Dersin not degerlendirme politikasini degistirir.
 void Course::setPolicy(GradingPolicy* p) {
     requireStatus(CourseStatus::Open);
     if (p == nullptr)
@@ -115,18 +119,20 @@ void Course::setPolicy(GradingPolicy* p) {
     policy = p;
 }
 
+// Not girme asamasi.
 void Course::startGrading() {
     requireStatus(CourseStatus::Open);
     double totalWeight = 0.0;
     for (Assessment* a : assessments)
         totalWeight += a->getWeight();
-    // Ondalık sayıların temsilinden kaynaklanan çok küçük hataları tolere eder.
+    // Ondalik sayilarin temsilinden kaynaklanan cok kucuk hatalari tolere eder.
     double difference = totalWeight - 100.0;
     if (difference < -1e-9 || difference > 1e-9)
         throw std::string("Not girisi icin toplam agirlik 100 olmalidir.");
     status = CourseStatus::Grading;
 }
 
+// Not girer.
 void Course::enterScore(int studentID, int index, double score) {
     requireStatus(CourseStatus::Grading);
     if (index < 0 || static_cast<unsigned int>(index) >= assessments.size())
@@ -136,6 +142,7 @@ void Course::enterScore(int studentID, int index, double score) {
     e.setScore(index, score);
 }
 
+// Ogrencilerin ortalamalarini ve harf notlarini hesaplar, kesinlestirir.
 void Course::finalizeGrades() {
     requireStatus(CourseStatus::Grading);
     for (Enrollment& e : enrollments) {

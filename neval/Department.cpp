@@ -6,12 +6,13 @@
 #include "Instructor.h"
 #include <iostream>
 
+// Yeni bolum olusturur.
 Department::Department(const std::string& name) : name(name) {
     if (name.empty())
         throw std::string("Bolum adi bos olamaz.");
 }
 
-//önce dersleri sonra kullanıcıları siler.
+// Once dersleri sonra kullanicilari siler.
 Department::~Department() {
     for (Course* c : courses)
         delete c;
@@ -23,6 +24,7 @@ const std::string& Department::getName() const { return name; }
 const std::vector<User*>& Department::getUsers() const { return users; }
 const std::vector<Course*>& Department::getCourses() const { return courses; }
 
+// Ogrenci veya ogretim gorevlisi ekler.
 void Department::addUser(User* u) {
     if (u == nullptr)
         throw std::string("Kullanici bos olamaz.");
@@ -32,6 +34,7 @@ void Department::addUser(User* u) {
     users.push_back(u);
 }
 
+// Ders ekler.
 void Department::addCourse(Course* c) {
     if (c == nullptr)
         throw std::string("Ders bos olamaz.");
@@ -46,6 +49,7 @@ void Department::addCourse(Course* c) {
     courses.push_back(c);
 }
 
+// Kullanicinin sisteme girisi.
 User* Department::login(const std::string& user, const std::string& pass) const {
     for (User* u : users)
         if (u->checkAccount(user, pass))
@@ -53,6 +57,7 @@ User* Department::login(const std::string& user, const std::string& pass) const 
     throw std::string("Kullanici adi veya sifre hatali.");
 }
 
+// ID numarasina gore ders arar.
 Course* Department::findCourse(int courseID) const {
     for (Course* c : courses)
         if (c->getID() == courseID)
@@ -60,8 +65,7 @@ Course* Department::findCourse(int courseID) const {
     throw std::string("Ders bulunamadi.");
 }
 
-// Bir öğrencinin kayıtlı olduğu bütün derslerin kredileri toplanır.
-// Grading ve Finalized dersler de dönem toplamına dahildir.
+// Bir ogrencinin kayitli oldugu butun derslerin kredileri toplanir.
 int Department::totalCredits(int studentID) const {
     int total = 0;
     for (Course* c : courses) {
@@ -71,7 +75,7 @@ int Department::totalCredits(int studentID) const {
     return total;
 }
 
-// Kullanıcının gerçekten bu bölüme ait olup olmadığını kontrol eder.
+// Kullanici bu bolumde mi
 bool Department::hasUser(const User* u) const {
     for (User* existing : users) {
         if (existing == u)
@@ -80,7 +84,7 @@ bool Department::hasUser(const User* u) const {
     return false;
 }
 
-// Bölüm kredi sınırını, Course ise durum, tekrar kayıt ve kapasiteyi denetler.
+// Ogrenciyi bolume ait derse kaydeder.
 void Department::enroll(Student* s, int courseID) {
     if (s == nullptr || !hasUser(s))
         throw std::string("Ogrenci bolumde kayitli degil.");
@@ -92,6 +96,7 @@ void Department::enroll(Student* s, int courseID) {
     c->enroll(s);
 }
 
+// Ogrenciyi dersten alir.
 void Department::drop(int studentID, int courseID) {
     findCourse(courseID)->drop(studentID);
 }

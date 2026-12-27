@@ -20,7 +20,6 @@ public:
     Department(const std::string& name);
     ~Department();
 
-    // Bölüm, User ve Course nesnelerinin sahibidir.
     Department(const Department&) = delete;
     Department& operator=(const Department&) = delete;
 

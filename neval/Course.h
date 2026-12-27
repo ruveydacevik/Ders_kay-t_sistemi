@@ -30,8 +30,8 @@ public:
     Course(int courseID, const std::string& name, int credits, int capacity,
            Instructor* instructor, GradingPolicy* policy);
     ~Course();
-
-    // Sahip olunan Assessment nesnelerinin iki kez silinmesini önler.
+    
+    // Course nesnesinin kopayalanmasini engeller.
     Course(const Course&) = delete;
     Course& operator=(const Course&) = delete;
 

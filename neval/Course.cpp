@@ -1,0 +1,186 @@
+// Neval Yılmaz | Tarih: 26.12.2026
+#include "Course.h"
+#include "Student.h"
+#include "Instructor.h"
+#include "Assessment.h"
+#include "GradingPolicy.h"
+#include <iostream>
+
+Course::Course(int courseID, const std::string& name, int credits, int capacity,
+               Instructor* instructor, GradingPolicy* policy)
+    : courseID(courseID), name(name), credits(credits), capacity(capacity),
+      status(CourseStatus::Open), instructor(instructor), policy(policy) {
+    if (courseID <= 0 || name.empty() || credits <= 0 || capacity <= 0)
+        throw std::string("Gecersiz ders bilgisi.");
+    if (instructor == nullptr || policy == nullptr)
+        throw std::string("Dersin ogretim elemani ve not politikasi olmalidir.");
+}
+
+// UML'deki composition: değerlendirmeler dersle birlikte silinir.
+// Instructor* ve GradingPolicy* ödünç alınır, burada silinmez.
+Course::~Course() {
+    for (Assessment* a : assessments)
+        delete a;
+}
+
+int Course::getID() const { return courseID; }
+const std::string& Course::getName() const { return name; }
+int Course::getCredits() const { return credits; }
+int Course::getCapacity() const { return capacity; }
+int Course::getEnrollmentCount() const { return static_cast<int>(enrollments.size()); }
+CourseStatus Course::getStatus() const { return status; }
+Instructor* Course::getInstructor() const { return instructor; }
+GradingPolicy* Course::getPolicy() const { return policy; }
+const std::vector<Assessment*>& Course::getAssessments() const { return assessments; }
+const std::vector<Enrollment>& Course::getEnrollments() const { return enrollments; }
+
+std::string Course::getStatusName() const {
+    switch (status) {
+        case CourseStatus::Open: return "Open";
+        case CourseStatus::Grading: return "Grading";
+        case CourseStatus::Finalized: return "Finalized";
+    }
+    return "Unknown";
+}
+
+void Course::requireStatus(CourseStatus required) const {
+    if (status != required)
+        throw std::string("Bu islem dersin mevcut durumunda yapilamaz: " + getStatusName());
+}
+
+// Öğrenci kimliği üzerinden kayıt aranır.
+bool Course::isEnrolled(int studentID) const {
+    for (const Enrollment& e : enrollments)
+        if (e.getStudent()->getID() == studentID)
+            return true;
+    return false;
+}
+
+Enrollment& Course::findEnrollment(int studentID) {
+    for (Enrollment& e : enrollments)
+        if (e.getStudent()->getID() == studentID)
+            return e;
+    throw std::string("Ogrenci bu derse kayitli degil.");
+}
+
+
+void Course::enroll(Student* s) {
+    requireStatus(CourseStatus::Open);
+    if (s == nullptr)
+        throw std::string("Ogrenci bos olamaz.");
+    if (isEnrolled(s->getID()))
+        throw std::string("Ogrenci zaten bu derse kayitli.");
+    if (getEnrollmentCount() >= capacity)
+        throw std::string("Ders kapasitesi dolu.");
+    enrollments.emplace_back(s, assessments.size());
+}
+
+// Ders yalnızca Open durumundayken öğrenci kaydı silinebilir.
+void Course::drop(int studentID) {
+    requireStatus(CourseStatus::Open);
+    for (auto it = enrollments.begin(); it != enrollments.end(); ++it) {
+        if (it->getStudent()->getID() == studentID) {
+            enrollments.erase(it);
+            return;
+        }
+    }
+    throw std::string("Ogrenci bu derse kayitli degil.");
+}
+
+void Course::addAssessment(Assessment* a) {
+    requireStatus(CourseStatus::Open);
+    if (a == nullptr)
+        throw std::string("Degerlendirme bos olamaz.");
+    double totalWeight = a->getWeight();
+    if (totalWeight <= 0.0)
+        throw std::string("Agirlik pozitif olmalidir.");
+
+    for (Assessment* existing : assessments) {
+        if (existing == a)
+            throw std::string("Ayni degerlendirme zaten eklenmis.");
+        totalWeight += existing->getWeight();
+    }
+    if (totalWeight > 100.0 + 1e-9)
+        throw std::string("Toplam degerlendirme agirligi 100'u asamaz.");
+
+    assessments.push_back(a);
+    for (Enrollment& e : enrollments)
+        e.appendScore();
+}
+
+void Course::setPolicy(GradingPolicy* p) {
+    requireStatus(CourseStatus::Open);
+    if (p == nullptr)
+        throw std::string("Not politikasi bos olamaz.");
+    policy = p;
+}
+
+void Course::startGrading() {
+    requireStatus(CourseStatus::Open);
+    double totalWeight = 0.0;
+    for (Assessment* a : assessments)
+        totalWeight += a->getWeight();
+    // Ondalık sayıların temsilinden kaynaklanan çok küçük hataları tolere eder.
+    double difference = totalWeight - 100.0;
+    if (difference < -1e-9 || difference > 1e-9)
+        throw std::string("Not girisi icin toplam agirlik 100 olmalidir.");
+    status = CourseStatus::Grading;
+}
+
+void Course::enterScore(int studentID, int index, double score) {
+    requireStatus(CourseStatus::Grading);
+    if (index < 0 || static_cast<unsigned int>(index) >= assessments.size())
+        throw std::string("Gecersiz degerlendirme indeksi.");
+    Enrollment& e = findEnrollment(studentID);
+    assessments[index]->validateScore(score);
+    e.setScore(index, score);
+}
+
+void Course::finalizeGrades() {
+    requireStatus(CourseStatus::Grading);
+    for (Enrollment& e : enrollments) {
+        bool passed = true;
+        for (std::vector<Assessment*>::size_type i = 0; i < assessments.size(); ++i)
+            if (!assessments[i]->isPassing(e.getScores()[i]))
+                passed = false;
+
+        double average = e.calculateAverage(assessments);
+        e.setLetterGrade(policy->letterFor(average, passed));
+    }
+    status = CourseStatus::Finalized;
+}
+
+void Course::printProperties() const {
+    std::cout << courseID << " | " << name << " | " << credits << " kredi | "
+              << getEnrollmentCount() << "/" << capacity << " | "
+              << getStatusName() << " | " << instructor->getName() << '\n';
+}
+
+void Course::printGradeList() const {
+    auto oldFlags = std::cout.flags();
+    auto oldPrecision = std::cout.precision();
+    std::cout.flags(std::ios::dec | std::ios::skipws);
+
+    std::cout << courseID << " " << name << " (" << getStatusName() << ")\n";
+    std::cout << "No\tAd Soyad";
+    for (Assessment* a : assessments)
+        std::cout << '\t' << a->getName();
+    std::cout << "\tOrtalama\tHarf\n";
+
+    std::cout << std::fixed;
+    std::cout.precision(2);
+
+    for (const Enrollment& e : enrollments) {
+        std::cout << e.getStudent()->getID() << '\t' << e.getStudent()->getName();
+        for (double score : e.getScores())
+            std::cout << '\t' << score;
+        if (status == CourseStatus::Finalized)
+            std::cout << '\t' << e.getAverage() << '\t' << e.getLetterGrade();
+        else
+            std::cout << "\t-\t-";
+        std::cout << '\n';
+    }
+
+    std::cout.flags(oldFlags);
+    std::cout.precision(oldPrecision);
+}

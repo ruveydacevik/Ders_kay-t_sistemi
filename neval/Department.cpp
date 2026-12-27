@@ -6,6 +6,16 @@
 #include "Instructor.h"
 #include <iostream>
 
+// Verilen ID'ye sahip nesneyi arar.
+template <typename T>
+T* findByID(const std::vector<T*>& items, int id) {
+    for (T* item : items)
+        if (item->getID() == id)
+            return item;
+
+    return nullptr;
+}
+
 // Yeni bolum olusturur.
 Department::Department(const std::string& name) : name(name) {
     if (name.empty())
@@ -73,10 +83,12 @@ User* Department::login(const std::string& user, const std::string& pass) const 
 
 // ID numarasina gore ders arar.
 Course* Department::findCourse(int courseID) const {
-    for (Course* c : courses)
-        if (c->getID() == courseID)
-            return c;
-    throw std::string("Ders bulunamadi.");
+    Course* c = findByID(courses, courseID);
+
+    if (c == nullptr)
+        throw std::string("Ders bulunamadi.");
+
+    return c;
 }
 
 // Bir ogrencinin kayitli oldugu butun derslerin kredileri toplanir.
